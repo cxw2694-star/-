@@ -1,0 +1,1615 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#050811" />
+  <title>STELLAR NOËL · 星辰圣诞树</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Inter:wght@300;400;500&family=Noto+Serif+SC:wght@300;400;600&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: #050811;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      touch-action: none;
+      -webkit-touch-callout: none;
+    }
+
+    .font-serif-cn {
+      font-family: 'Cormorant Garamond', 'Noto Serif SC', serif;
+    }
+
+    .font-cinzel {
+      font-family: 'Cinzel', 'Noto Serif SC', serif;
+    }
+
+    /* 高级低饱和磨砂玻璃 */
+    .glass-dock {
+      background: rgba(12, 17, 30, 0.52);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .glass-pill {
+      background: rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.13);
+    }
+
+    /* 唱片缓慢旋转 */
+    @keyframes spinDisc {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .animate-disc {
+      animation: spinDisc 9s linear infinite;
+    }
+    .disc-paused {
+      animation-play-state: paused;
+    }
+
+    /* 底部抽屉平滑过渡 */
+    .sheet-hidden {
+      transform: translateY(105%);
+    }
+    .sheet-visible {
+      transform: translateY(0%);
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="relative text-slate-100">
+
+  <!-- 全屏高精 3D 星辰圣诞树画布 -->
+  <canvas id="treeCanvas" class="fixed inset-0 w-full h-full block z-0"></canvas>
+
+  <!-- 顶部极简留白导航栏 -->
+  <header class="fixed top-0 left-0 right-0 z-20 flex items-start justify-between px-5 pt-5 pb-3 pointer-events-none" style="padding-top: max(1.25rem, env(safe-area-inset-top));">
+    <!-- 左侧：艺术排版标题与专属寄语 -->
+    <div class="flex flex-col pointer-events-auto">
+      <h1 id="sceneMainTitle" class="font-serif-cn text-xl sm:text-2xl tracking-[0.14em] text-amber-50/95 drop-shadow-[0_2px_12px_rgba(0,0,0,0.6)]">
+        星辰圣诞树 · STELLAR NOËL
+      </h1>
+      <p id="sceneSubtitle" class="text-[11px] sm:text-xs text-slate-300/75 mt-1 tracking-wider font-light">
+        愿今夜落雪与星辉，皆为你而来
+      </p>
+    </div>
+
+    <!-- 右侧：商业定制许愿签按钮 + 八音盒开关 -->
+    <div class="flex items-center gap-2.5 pointer-events-auto mt-0.5">
+      <button id="openCustomizeBtn" class="glass-pill px-3.5 py-2 rounded-full flex items-center gap-1.5 text-xs font-normal tracking-wider text-amber-100/95 border-amber-200/25 shadow-lg active:scale-95 transition">
+        <svg class="w-3.5 h-3.5 text-amber-200/90" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M12 3v2m0 14v2m9-9h-2M5 12H3m15.364-6.364l-1.414 1.414M7.05 16.95l-1.414 1.414m12.728 0l-1.414-1.414M7.05 7.05L5.636 5.636" />
+        </svg>
+        <span>定制许愿签</span>
+      </button>
+
+      <button id="bgmBtn" aria-label="八音盒音乐开关" class="w-9 h-9 rounded-full glass-pill flex items-center justify-center relative active:scale-90 transition">
+        <div id="discIcon" class="w-6 h-6 rounded-full bg-gradient-to-tr from-slate-950 via-slate-700 to-amber-200/45 border border-white/25 flex items-center justify-center animate-disc disc-paused">
+          <div class="w-1.5 h-1.5 rounded-full bg-amber-100"></div>
+        </div>
+        <span id="bgmPulse" class="hidden absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-amber-200 animate-ping"></span>
+      </button>
+    </div>
+  </header>
+
+  <!-- 极简手势提示（首次交互后自动隐去） -->
+  <div id="hintPill" class="fixed bottom-24 inset-x-0 z-10 pointer-events-none flex justify-center transition-opacity duration-700">
+    <div class="px-3.5 py-1 rounded-full bg-slate-950/45 backdrop-blur-md border border-white/10 text-[11px] text-slate-300/80 tracking-widest">
+      滑动旋转树身 · 点击拍立得查看合影 · 双击星尘绽放
+    </div>
+  </div>
+
+  <!-- 底部单一聚焦磨砂控制坞：只服务于星辰圣诞树的氛围与聚散 -->
+  <footer class="fixed bottom-5 inset-x-0 z-20 flex justify-center px-4 pointer-events-none" style="padding-bottom: max(0.5rem, env(safe-area-inset-bottom));">
+    <div class="glass-dock rounded-full px-2.5 py-2 flex items-center gap-2 pointer-events-auto">
+      <!-- 三款清冷高级色系切换 -->
+      <div class="flex items-center gap-1.5 px-1.5">
+        <button data-palette="champagne" title="香槟初雪" class="palette-btn active w-7 h-7 rounded-full flex items-center justify-center border border-amber-200/80 bg-white/10 transition scale-105">
+          <span class="w-4 h-4 rounded-full bg-gradient-to-br from-[#F7E5C8] to-[#B98E68]"></span>
+        </button>
+        <button data-palette="glacier" title="冰川极光" class="palette-btn w-7 h-7 rounded-full flex items-center justify-center border border-transparent opacity-70 hover:opacity-100 transition">
+          <span class="w-4 h-4 rounded-full bg-gradient-to-br from-[#DCF0FA] to-[#749EC2]"></span>
+        </button>
+        <button data-palette="rose" title="暮色玫瑰" class="palette-btn w-7 h-7 rounded-full flex items-center justify-center border border-transparent opacity-70 hover:opacity-100 transition">
+          <span class="w-4 h-4 rounded-full bg-gradient-to-br from-[#F6D7DF] to-[#C28496]"></span>
+        </button>
+      </div>
+
+      <div class="w-[1px] h-5 bg-white/12"></div>
+
+      <!-- 单拇指一键触发“星云散开 / 圣诞树凝聚” -->
+      <button id="disperseToggleBtn" class="px-4 py-1.5 rounded-full bg-white/10 hover:bg-white/15 active:scale-95 text-xs tracking-wider text-amber-100/95 font-normal flex items-center gap-1.5 transition">
+        <span id="disperseDot" class="w-1.5 h-1.5 rounded-full bg-amber-200"></span>
+        <span id="disperseLabel">星尘散开</span>
+      </button>
+    </div>
+  </footer>
+
+  <!-- ==================== 商业变现弹窗：专属许愿签 & 高清纪念海报生成 ==================== -->
+  <div id="customModalBackdrop" class="fixed inset-0 z-40 hidden bg-black/65 backdrop-blur-xs transition-opacity">
+    <div id="customBottomSheet" class="fixed bottom-0 inset-x-0 z-50 glass-dock rounded-t-3xl border-t border-white/15 p-5 pb-8 max-h-[90dvh] overflow-y-auto no-scrollbar transition-transform duration-300 sheet-hidden">
+      <div class="w-10 h-1 rounded-full bg-white/20 mx-auto mb-4"></div>
+
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h2 class="font-serif-cn text-lg text-amber-50 font-semibold tracking-wider flex items-center gap-2">
+            <span>定制专属星辰圣诞树</span>
+            <span class="px-2 py-0.5 text-[10px] font-sans rounded-full bg-amber-300/15 text-amber-200 border border-amber-200/30">高清留念卡</span>
+          </h2>
+          <p class="text-[11px] text-slate-400 mt-0.5">实时同步至 3D 圣诞树 · 可保存高清许愿海报分享</p>
+        </div>
+        <button id="closeCustomizeBtn" class="w-8 h-8 rounded-full bg-white/10 text-slate-300 flex items-center justify-center text-xs">✕</button>
+      </div>
+
+      <div class="space-y-3.5">
+        <!-- 专属拍立得合影上传与控制模块 -->
+        <div class="p-3 rounded-2xl bg-white/[0.04] border border-white/10 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs text-amber-100/90 font-medium flex items-center gap-1.5">
+              <span>📷 专属拍立得记忆相片墙（共 6 张）</span>
+            </span>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer text-[11px] text-slate-300">
+              <input id="polaroidToggleCheckbox" type="checkbox" checked class="accent-amber-200 w-3.5 h-3.5 rounded" />
+              <span>挂在树上</span>
+            </label>
+          </div>
+
+          <!-- 选择编辑哪一张拍立得 -->
+          <div id="polaroidSlotTabs" class="grid grid-cols-3 gap-1.5">
+            <button type="button" data-slot="0" class="polaroid-slot-btn py-1.5 rounded-lg text-[11px] bg-amber-200/20 text-amber-100 border border-amber-200/40 transition">相片 ①</button>
+            <button type="button" data-slot="1" class="polaroid-slot-btn py-1.5 rounded-lg text-[11px] bg-white/5 text-slate-400 border border-white/10 transition">相片 ②</button>
+            <button type="button" data-slot="2" class="polaroid-slot-btn py-1.5 rounded-lg text-[11px] bg-white/5 text-slate-400 border border-white/10 transition">相片 ③</button>
+            <button type="button" data-slot="3" class="polaroid-slot-btn py-1.5 rounded-lg text-[11px] bg-white/5 text-slate-400 border border-white/10 transition">相片 ④</button>
+            <button type="button" data-slot="4" class="polaroid-slot-btn py-1.5 rounded-lg text-[11px] bg-white/5 text-slate-400 border border-white/10 transition">相片 ⑤</button>
+            <button type="button" data-slot="5" class="polaroid-slot-btn py-1.5 rounded-lg text-[11px] bg-white/5 text-slate-400 border border-white/10 transition">相片 ⑥</button>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <!-- 当前选中拍立得缩略预览 -->
+            <div class="w-14 h-16 rounded-lg bg-[#f6f3ed] p-1 pb-2.5 shadow-md shrink-0 flex flex-col items-center">
+              <img id="polaroidThumbPreview" alt="拍立得预览" class="w-full h-full object-cover rounded-[2px] bg-slate-800" />
+            </div>
+
+            <div class="flex-1 space-y-2">
+              <div class="flex items-center gap-2">
+                <label for="polaroidUploadInput" class="px-3 py-1.5 rounded-xl bg-amber-200/15 hover:bg-amber-200/25 border border-amber-200/35 text-[11px] text-amber-100 cursor-pointer active:scale-95 transition">
+                  上传这张照片
+                </label>
+                <input id="polaroidUploadInput" type="file" accept="image/*" class="hidden" />
+                <button id="resetPolaroidBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-[11px] text-slate-400 transition">
+                  恢复默认
+                </button>
+              </div>
+              <input id="polaroidCaptionInput" type="text" maxlength="18" value="2026.12.25 · 我们的冬夜" placeholder="当前拍立得底部手写字..."
+                class="w-full px-2.5 py-1.5 rounded-lg bg-white/5 border border-white/12 text-[11px] text-white placeholder-slate-500 focus:outline-none focus:border-amber-200/60" />
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] text-slate-300 mb-1">收信人 / 标题称呼</label>
+            <input id="recipientInput" type="text" maxlength="16" value="星辰圣诞树 · STELLAR NOËL" placeholder="To 亲爱的你"
+              class="w-full px-3 py-2 rounded-xl bg-white/5 border border-white/15 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-200/60" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-300 mb-1">落款 / 日期印记</label>
+            <input id="senderInput" type="text" maxlength="16" value="From 你的专属圣诞老人" placeholder="From 落款"
+              class="w-full px-3 py-2 rounded-xl bg-white/5 border border-white/15 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-200/60" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] text-slate-300 mb-1">冬日浪漫寄语</label>
+          <input id="blessingInput" type="text" maxlength="26" value="愿今夜落雪与星辉，皆为你而来" placeholder="写下一句圣诞祝福..."
+            class="w-full px-3 py-2 rounded-xl bg-white/5 border border-white/15 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-200/60" />
+        </div>
+
+        <!-- 实时生成的 Canvas 高清许愿签海报预览区 -->
+        <div class="pt-1">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-[11px] text-slate-300">实时纪念海报预览（长按或点击下方保存）</span>
+          </div>
+          <div class="w-full flex justify-center bg-black/35 rounded-2xl p-3 border border-white/10">
+            <canvas id="keepsakeCanvas" class="w-[180px] h-[270px] rounded-xl shadow-2xl border border-white/15"></canvas>
+          </div>
+        </div>
+
+        <!-- 保存高清许愿签海报按钮 -->
+        <div class="pt-1 flex items-center gap-2">
+          <button id="copyShareLinkBtn" type="button" class="px-3.5 py-2.5 rounded-2xl glass-pill text-amber-100/95 text-xs tracking-wide border-amber-200/30 active:scale-[0.98] transition shrink-0">
+            复制链接
+          </button>
+          <button id="exportHtmlPackBtn" type="button" class="px-3.5 py-2.5 rounded-2xl glass-pill text-amber-100/95 text-xs tracking-wide border-amber-200/30 active:scale-[0.98] transition shrink-0">
+            导出网页文件
+          </button>
+          <button id="downloadPosterBtn" class="flex-1 py-2.5 rounded-2xl bg-gradient-to-r from-[#F5DFC1] via-[#E8C59B] to-[#F5DFC1] text-slate-950 font-semibold text-xs sm:text-sm tracking-wide shadow-[0_0_25px_rgba(245,223,193,0.25)] active:scale-[0.98] transition">
+            保存高清许愿海报
+          </button>
+        </div>
+
+        <!-- 手机端“一点即开”网址上线提示卡片 -->
+        <div class="p-3 rounded-2xl bg-amber-200/[0.06] border border-amber-200/20 text-[11px] text-slate-300/90 leading-relaxed">
+          <div class="flex items-center justify-between mb-1">
+            <span class="font-medium text-amber-100">📱 如何变成手机一点就开的正式网址？</span>
+            <button id="openHostGuideBtn" type="button" class="text-amber-200 underline underline-offset-2">1 分钟教程</button>
+          </div>
+          <p class="text-slate-400">当前为本地/预览运行环境。点击「导出网页文件」拿到单文件后，拖入 Netlify Drop、Vercel 或 GitHub Pages 即可获得专属 <code class="text-amber-200/90">https://</code> 网址，手机浏览器或微信点开即玩。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1 分钟免费上线手机网址指引弹窗 -->
+  <div id="hostGuideModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-md flex items-center justify-center p-5">
+    <div class="glass-dock max-w-sm w-full rounded-3xl p-5 border border-amber-200/25 space-y-3.5 text-xs text-slate-200">
+      <div class="flex items-center justify-between">
+        <h3 class="font-serif-cn text-base text-amber-100 font-semibold">1 分钟生成手机可点开网址</h3>
+        <button id="closeHostGuideBtn" type="button" class="w-7 h-7 rounded-full bg-white/10 text-slate-300 flex items-center justify-center">✕</button>
+      </div>
+      <ol class="space-y-2 text-[11px] text-slate-300 list-decimal list-inside leading-relaxed">
+        <li>点击面板中的 <strong class="text-amber-100">「导出网页文件」</strong>，下载完整的 <code class="text-amber-200">index.html</code>（无需任何后端或额外图片）。</li>
+        <li>在手机或电脑浏览器打开免费的静态托管页（如 <strong class="text-amber-100">Netlify Drop</strong> 或 <strong class="text-amber-100">Vercel</strong>）。</li>
+        <li>把 <code class="text-amber-200">index.html</code> 拖入网页，几秒钟即可生成公开网址。</li>
+        <li>把网址发到小红书/抖音主页或客户聊天框，手机一点就能全屏打开。</li>
+      </ol>
+      <button id="confirmHostGuideBtn" type="button" class="w-full py-2.5 rounded-2xl bg-amber-200/20 border border-amber-200/40 text-amber-100 font-medium tracking-wide">
+        我知道了
+      </button>
+    </div>
+  </div>
+
+  <!-- 轻量化 Toast 提示条 -->
+  <div id="toastBar" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-slate-950/90 border border-amber-200/30 text-xs text-amber-100 shadow-2xl opacity-0 pointer-events-none transition-opacity duration-300">
+    提示信息
+  </div>
+
+  <!-- 拍立得点击放大查看灯箱弹窗 -->
+  <div id="polaroidLightbox" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-md flex flex-col items-center justify-center p-6 transition-opacity">
+    <div id="polaroidCardBig" class="bg-[#F7F4EE] p-3.5 pb-6 rounded-md shadow-[0_25px_70px_rgba(0,0,0,0.85)] max-w-[290px] w-full transform -rotate-1 transition-transform">
+      <div class="w-full aspect-square bg-slate-900 overflow-hidden rounded-[2px] relative">
+        <img id="lightboxImg" alt="拍立得合影大图" class="w-full h-full object-cover" />
+      </div>
+      <div class="pt-4 text-center">
+        <p id="lightboxCaption" class="font-serif-cn text-slate-800 text-base font-semibold tracking-wider">2026.12.25 · 我们的冬夜</p>
+        <p id="lightboxSub" class="text-[11px] text-slate-500 mt-1 tracking-widest">STELLAR NOËL · 珍藏瞬间</p>
+      </div>
+    </div>
+    <div class="mt-6 flex items-center gap-3">
+      <button id="lightboxReplaceBtn" class="px-4 py-2 rounded-full glass-pill text-xs text-amber-100 border-amber-200/30 active:scale-95 transition">
+        更换这张照片
+      </button>
+      <button id="closeLightboxBtn" class="px-4 py-2 rounded-full bg-white/15 text-xs text-slate-200 active:scale-95 transition">
+        返回圣诞树
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // -------------------- 三款清冷高级低饱和氛围色系配置 --------------------
+    const PALETTES = {
+      champagne: {
+        name: '香槟初雪',
+        bgCenter: '#0F182D',
+        bgEdge: '#04070F',
+        treeColors: ['#F9E8CE', '#EED3AE', '#D4B48C', '#FFF8EC', '#B69574'],
+        ribbonA: '#FFF3DC',
+        ribbonB: '#DCE9F8',
+        orbColors: ['#F7DFB9', '#FFFFFF', '#D9A79C'],
+        starCore: '#FFFDF7',
+        starGlow: 'rgba(248, 224, 182, 0.75)'
+      },
+      glacier: {
+        name: '冰川极光',
+        bgCenter: '#0D2136',
+        bgEdge: '#030812',
+        treeColors: ['#E6F5FF', '#BFE0F7', '#89B8DE', '#FFFFFF', '#6492BA'],
+        ribbonA: '#EBF8FF',
+        ribbonB: '#B8DCF5',
+        orbColors: ['#D4EEFF', '#FFFFFF', '#9CC8EB'],
+        starCore: '#F4FBFF',
+        starGlow: 'rgba(182, 226, 255, 0.78)'
+      },
+      rose: {
+        name: '暮色玫瑰',
+        bgCenter: '#221324',
+        bgEdge: '#08050D',
+        treeColors: ['#FBE4EA', '#EBC1CD', '#C98FA1', '#FFF6F8', '#A36B7E'],
+        ribbonA: '#FFEAF0',
+        ribbonB: '#F5D5E0',
+        orbColors: ['#F7CED9', '#FFFFFF', '#D99BAE'],
+        starCore: '#FFF8FA',
+        starGlow: 'rgba(247, 198, 214, 0.75)'
+      }
+    };
+
+    const STATE = {
+      paletteKey: 'champagne',
+      rotY: 0,
+      rotX: 0.08,
+      velY: 0.0042,
+      velX: 0,
+      disperse: 0,        // 0 = 完美圣诞树形态, 1 = 银河星云散开态
+      targetDisperse: 0,
+      recipient: '星辰圣诞树 · STELLAR NOËL',
+      sender: 'From 你的专属圣诞老人',
+      blessing: '愿今夜落雪与星辉，皆为你而来',
+      showPolaroid: true,
+      activePolaroidSlot: 0,
+      polaroids: [
+        {
+          caption: '2026.12.25 · 我们的冬夜',
+          angleOffset: 0.15,
+          radius: 116,
+          y: 64,
+          tilt: -0.05,
+          theme: 'moon'
+        },
+        {
+          caption: '初雪与星河落在肩头',
+          angleOffset: 1.22,
+          radius: 92,
+          y: -38,
+          tilt: 0.07,
+          theme: 'aurora'
+        },
+        {
+          caption: '交换冬日限定小秘密',
+          angleOffset: 2.28,
+          radius: 132,
+          y: 96,
+          tilt: -0.08,
+          theme: 'candle'
+        },
+        {
+          caption: '岁岁年年 · 共赴下个冬天',
+          angleOffset: 3.35,
+          radius: 102,
+          y: 14,
+          tilt: 0.06,
+          theme: 'snowpine'
+        },
+        {
+          caption: '热红酒与围炉夜话',
+          angleOffset: 4.42,
+          radius: 76,
+          y: -86,
+          tilt: -0.06,
+          theme: 'fireplace'
+        },
+        {
+          caption: '极光下的圣诞许愿签',
+          angleOffset: 5.48,
+          radius: 122,
+          y: -12,
+          tilt: 0.08,
+          theme: 'frost'
+        }
+      ]
+    };
+
+    // -------------------- 多张拍立得默认低饱和清冷冬夜艺术插画生成 --------------------
+    const polaroidImages = STATE.polaroids.map(() => new Image());
+    let polaroidHitBoxes = []; // 记录当前帧每张拍立得在屏幕上的可点击区域
+
+    function createDefaultPolaroidDataURL(theme = 'moon', label = 'WINTER MEMORY') {
+      const off = document.createElement('canvas');
+      off.width = 400;
+      off.height = 400;
+      const octx = off.getContext('2d');
+
+      const sky = octx.createLinearGradient(0, 0, 0, 400);
+      if (theme === 'aurora') {
+        sky.addColorStop(0, '#091929');
+        sky.addColorStop(0.55, '#16384F');
+        sky.addColorStop(1, '#2D5A7B');
+      } else if (theme === 'candle') {
+        sky.addColorStop(0, '#1D1221');
+        sky.addColorStop(0.55, '#362139');
+        sky.addColorStop(1, '#5C3A54');
+      } else if (theme === 'snowpine') {
+        sky.addColorStop(0, '#0C1826');
+        sky.addColorStop(0.55, '#1E334D');
+        sky.addColorStop(1, '#3B5875');
+      } else if (theme === 'fireplace') {
+        sky.addColorStop(0, '#1A1318');
+        sky.addColorStop(0.55, '#3B252B');
+        sky.addColorStop(1, '#6E4742');
+      } else if (theme === 'frost') {
+        sky.addColorStop(0, '#0B1D2E');
+        sky.addColorStop(0.55, '#1D425E');
+        sky.addColorStop(1, '#4B799E');
+      } else {
+        sky.addColorStop(0, '#0B132B');
+        sky.addColorStop(0.55, '#1C2541');
+        sky.addColorStop(1, '#3A506B');
+      }
+      octx.fillStyle = sky;
+      octx.fillRect(0, 0, 400, 400);
+
+      // 柔和弯月与星辉
+      const moonGlow = octx.createRadialGradient(285, 95, 8, 285, 95, 95);
+      moonGlow.addColorStop(0, 'rgba(255, 244, 214, 0.92)');
+      moonGlow.addColorStop(0.35, 'rgba(247, 224, 182, 0.25)');
+      moonGlow.addColorStop(1, 'rgba(247, 224, 182, 0)');
+      octx.fillStyle = moonGlow;
+      octx.beginPath();
+      octx.arc(285, 95, 95, 0, Math.PI * 2);
+      octx.fill();
+
+      octx.fillStyle = '#FFF8E7';
+      octx.beginPath();
+      octx.arc(285, 95, 20, 0, Math.PI * 2);
+      octx.fill();
+
+      // 远山雪坡
+      octx.fillStyle = '#141E33';
+      octx.beginPath();
+      octx.moveTo(0, 290);
+      octx.quadraticCurveTo(130, 245, 260, 285);
+      octx.quadraticCurveTo(335, 305, 400, 270);
+      octx.lineTo(400, 400);
+      octx.lineTo(0, 400);
+      octx.fill();
+
+      // 细碎雪点
+      for (let i = 0; i < 65; i++) {
+        octx.fillStyle = `rgba(255,255,255,${0.25 + (i % 5) * 0.14})`;
+        octx.beginPath();
+        octx.arc((i * 73) % 400, (i * 41) % 340, 1 + (i % 2.5), 0, Math.PI * 2);
+        octx.fill();
+      }
+
+      // 中心浪漫提示文字
+      octx.fillStyle = 'rgba(255, 248, 235, 0.9)';
+      octx.font = '600 20px Georgia, serif';
+      octx.textAlign = 'center';
+      octx.fillText(label, 200, 200);
+      octx.fillStyle = 'rgba(226, 232, 240, 0.74)';
+      octx.font = '13px sans-serif';
+      octx.fillText('点击定制 · 替换专属拍立得合影', 200, 228);
+
+      return off.toDataURL('image/png');
+    }
+
+    function setPolaroidSource(slotIndex, src) {
+      const idx = Math.max(0, Math.min(STATE.polaroids.length - 1, slotIndex));
+      polaroidImages[idx].src = src;
+      if (idx === STATE.activePolaroidSlot) {
+        const thumb = document.getElementById('polaroidThumbPreview');
+        if (thumb) thumb.src = src;
+      }
+      const big = document.getElementById('lightboxImg');
+      if (big && big.dataset.slotIndex === String(idx)) {
+        big.src = src;
+      }
+    }
+
+    const defaultLabels = ['WINTER MEMORY', 'FIRST SNOW', 'NIGHT WISH', 'FOREVER NOËL', 'WARM HEARTH', 'AURORA VOW'];
+    STATE.polaroids.forEach((item, idx) => {
+      setPolaroidSource(idx, createDefaultPolaroidDataURL(item.theme, defaultLabels[idx]));
+    });
+
+    function refreshPolaroidEditorUI() {
+      const idx = STATE.activePolaroidSlot;
+      const current = STATE.polaroids[idx];
+      document.querySelectorAll('.polaroid-slot-btn').forEach((btn) => {
+        const bIdx = Number(btn.dataset.slot);
+        if (bIdx === idx) {
+          btn.className = 'polaroid-slot-btn py-1.5 rounded-lg text-[11px] bg-amber-200/20 text-amber-100 border border-amber-200/40 transition';
+        } else {
+          btn.className = 'polaroid-slot-btn py-1.5 rounded-lg text-[11px] bg-white/5 text-slate-400 border border-white/10 transition';
+        }
+      });
+      document.getElementById('polaroidCaptionInput').value = current.caption;
+      document.getElementById('polaroidThumbPreview').src = polaroidImages[idx].src;
+    }
+
+    // -------------------- 内置 Web Audio 钢片琴八音盒《Silent Night》 --------------------
+    class CelestaMusicBox {
+      constructor() {
+        this.ctx = null;
+        this.playing = false;
+        this.timer = null;
+        this.step = 0;
+        this.notes = [
+          [392.00, 1.5], [440.00, 0.5], [392.00, 1.0], [329.63, 3.0],
+          [392.00, 1.5], [440.00, 0.5], [392.00, 1.0], [329.63, 3.0],
+          [587.33, 2.0], [587.33, 1.0], [493.88, 3.0],
+          [523.25, 2.0], [523.25, 1.0], [392.00, 3.0],
+          [440.00, 2.0], [440.00, 1.0], [523.25, 1.5], [493.88, 0.5], [440.00, 1.0],
+          [392.00, 1.5], [440.00, 0.5], [392.00, 1.0], [329.63, 3.0]
+        ];
+      }
+
+      triggerNote(freq, dur) {
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc1 = this.ctx.createOscillator();
+        const osc2 = this.ctx.createOscillator();
+        const subGain = this.ctx.createGain();
+        const gain = this.ctx.createGain();
+
+        osc1.type = 'sine';
+        osc1.frequency.setValueAtTime(freq, now);
+
+        osc2.type = 'triangle';
+        osc2.frequency.setValueAtTime(freq * 2, now);
+        subGain.gain.setValueAtTime(0.035, now);
+        subGain.gain.exponentialRampToValueAtTime(0.0001, now + dur * 0.9);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.1, now + 0.025);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + dur * 1.6);
+
+        osc1.connect(gain);
+        osc2.connect(subGain);
+        subGain.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        osc1.start(now);
+        osc2.start(now);
+        osc1.stop(now + dur * 1.65);
+        osc2.stop(now + dur * 1.65);
+      }
+
+      toggle() {
+        if (this.playing) {
+          this.playing = false;
+          clearTimeout(this.timer);
+          return false;
+        }
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AC();
+        }
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+        this.playing = true;
+        this.loop();
+        return true;
+      }
+
+      loop() {
+        if (!this.playing) return;
+        const [freq, beats] = this.notes[this.step];
+        const beatMs = 520;
+        this.triggerNote(freq, (beats * beatMs) / 1000);
+        this.step = (this.step + 1) % this.notes.length;
+        this.timer = setTimeout(() => this.loop(), beats * beatMs);
+      }
+    }
+
+    const celesta = new CelestaMusicBox();
+
+    // -------------------- 3D 星辰圣诞树画布与极繁粒子供应系统 --------------------
+    const canvas = document.getElementById('treeCanvas');
+    const ctx = canvas.getContext('2d');
+    let width = 0;
+    let height = 0;
+    let dpr = 1;
+
+    function resizeCanvas() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    const particles = [];
+    const snowParticles = [];
+    const burstSparks = [];
+    const topSparks = [];
+
+    // 构建轻盈通透的星辰圣诞树（恢复第一版灵动星尘呼吸与螺旋光带质感）
+    function initTreeUniverse() {
+      particles.length = 0;
+      const treeHeight = 420;
+      const baseRadius = 158;
+
+      // 1. 轻盈松针星尘粒子（2,100 颗，顺滑锥体分布，不再做夸张厚重裙摆堆叠）
+      for (let i = 0; i < 2100; i++) {
+        const yNorm = Math.pow(Math.random(), 0.92); // 0 = 树顶, 1 = 树底
+        const angle = Math.random() * Math.PI * 2;
+        const contourR = baseRadius * Math.pow(yNorm, 0.96);
+        // 偏向轻盈薄透的表面与稀疏内部星点，留出呼吸空间
+        const radiusFactor = Math.random() < 0.72
+          ? (0.78 + 0.22 * Math.random())
+          : (0.18 + 0.58 * Math.random());
+        const r = contourR * radiusFactor;
+        const y = -treeHeight * 0.47 + yNorm * treeHeight;
+        const x = Math.cos(angle) * r;
+        const z = Math.sin(angle) * r;
+
+        // 星尘散开目标坐标（轻盈向外漂浮的星云）
+        const galAngle = angle + yNorm * 3.4;
+        const galRadius = 175 + Math.random() * 250;
+        const dx = Math.cos(galAngle) * galRadius;
+        const dy = (Math.random() - 0.5) * 310;
+        const dz = Math.sin(galAngle) * galRadius;
+
+        particles.push({
+          kind: 'needle',
+          x, y, z,
+          dx, dy, dz,
+          colorIdx: i % 5,
+          size: 0.75 + Math.random() * 1.15,
+          alpha: 0.36 + Math.random() * 0.52,
+          twinklePhase: Math.random() * Math.PI * 2,
+          twinkleSpeed: 1.5 + Math.random() * 2.2
+        });
+      }
+
+      // 2. 轻盈双螺旋流光丝带粒子（420 颗，纤细飘逸）
+      for (let i = 0; i < 420; i++) {
+        const strand = i % 2;
+        const t = i / 420;
+        const yNorm = 0.04 + t * 0.92;
+        const turns = 3.6;
+        const angle = yNorm * turns * Math.PI * 2 + strand * Math.PI + (Math.random() - 0.5) * 0.14;
+        const r = baseRadius * Math.pow(yNorm, 0.96) + 5 + (Math.random() - 0.5) * 3;
+        const y = -treeHeight * 0.47 + yNorm * treeHeight;
+
+        const galRadius = 210 + Math.random() * 230;
+        particles.push({
+          kind: 'ribbon',
+          strand,
+          x: Math.cos(angle) * r,
+          y,
+          z: Math.sin(angle) * r,
+          dx: Math.cos(angle * 1.4) * galRadius,
+          dy: (Math.random() - 0.5) * 260,
+          dz: Math.sin(angle * 1.4) * galRadius,
+          size: 1.0 + Math.random() * 1.05,
+          alpha: 0.55 + Math.random() * 0.35,
+          twinklePhase: t * 14,
+          twinkleSpeed: 2.2 + Math.random() * 1.5
+        });
+      }
+
+      // 3. 精巧微光挂饰光点（28 颗，点缀而非压重树身）
+      for (let i = 0; i < 28; i++) {
+        const yNorm = 0.15 + (i / 28) * 0.78;
+        const angle = i * 2.39996;
+        const r = baseRadius * Math.pow(yNorm, 0.96) + 2;
+        const y = -treeHeight * 0.47 + yNorm * treeHeight;
+
+        particles.push({
+          kind: 'orb',
+          x: Math.cos(angle) * r,
+          y,
+          z: Math.sin(angle) * r,
+          dx: Math.cos(angle) * (230 + Math.random() * 180),
+          dy: (Math.random() - 0.5) * 260,
+          dz: Math.sin(angle) * (230 + Math.random() * 180),
+          colorIdx: i % 3,
+          size: 2.2 + (i % 3) * 0.75,
+          alpha: 0.85,
+          twinklePhase: Math.random() * Math.PI * 2,
+          twinkleSpeed: 1.5 + Math.random() * 1.2
+        });
+      }
+
+      // 4. 树底纤细星尘光环（110 颗）
+      for (let i = 0; i < 110; i++) {
+        const ring = i % 2;
+        const angle = (i / 110) * Math.PI * 2 * 2 + Math.random() * 0.25;
+        const r = 105 + ring * 38 + (Math.random() - 0.5) * 10;
+        const y = treeHeight * 0.52 + 6;
+        particles.push({
+          kind: 'ring',
+          x: Math.cos(angle) * r,
+          y,
+          z: Math.sin(angle) * r,
+          dx: Math.cos(angle) * (r * 1.65),
+          dy: y + 40,
+          dz: Math.sin(angle) * (r * 1.65),
+          size: 0.8 + Math.random() * 0.95,
+          alpha: 0.22 + (1 - ring) * 0.12,
+          twinklePhase: Math.random() * Math.PI * 2,
+          twinkleSpeed: 1.4 + Math.random()
+        });
+      }
+
+      // 5. 轻盈飘雪系统（90 颗，克制尺寸与冬日微光层次）
+      snowParticles.length = 0;
+      for (let i = 0; i < 90; i++) {
+        const isForeground = i < 14;
+        snowParticles.push({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          r: isForeground ? (2.2 + Math.random() * 1.6) : (0.9 + Math.random() * 1.25),
+          vy: isForeground ? (0.68 + Math.random() * 0.55) : (0.28 + Math.random() * 0.42),
+          vx: (Math.random() - 0.5) * 0.35,
+          drift: Math.random() * Math.PI * 2,
+          alpha: isForeground ? (0.22 + Math.random() * 0.16) : (0.24 + Math.random() * 0.36),
+          foreground: isForeground
+        });
+      }
+    }
+    initTreeUniverse();
+
+    // -------------------- 拍立得 3D 悬垂卡片渲染与碰撞记录 --------------------
+    function renderSuspendedPolaroid(slotIndex, sx, sy, scale, time) {
+      if (!STATE.showPolaroid) return;
+      const fade = Math.max(0, 1 - STATE.disperse * 1.5);
+      if (fade <= 0.05) return;
+
+      const meta = STATE.polaroids[slotIndex];
+      const img = polaroidImages[slotIndex];
+      const cardW = 48 * scale;
+      const cardH = 59 * scale;
+      const pad = 3.8 * scale;
+      const photoW = cardW - pad * 2;
+      const photoH = photoW;
+      const sway = Math.sin(time * 1.9 + slotIndex * 1.3) * 0.06 + meta.tilt;
+
+      ctx.save();
+      ctx.translate(sx, sy);
+      ctx.rotate(sway);
+      ctx.globalAlpha = fade;
+
+      // 1. 悬垂细丝与暖光小灯夹
+      ctx.strokeStyle = 'rgba(255, 243, 214, 0.52)';
+      ctx.lineWidth = Math.max(0.9, 1.05 * scale);
+      ctx.beginPath();
+      ctx.moveTo(0, -13 * scale);
+      ctx.lineTo(0, 0);
+      ctx.stroke();
+
+      const clipGlow = ctx.createRadialGradient(0, -2 * scale, 1, 0, -2 * scale, 9.5 * scale);
+      clipGlow.addColorStop(0, 'rgba(255, 246, 222, 0.92)');
+      clipGlow.addColorStop(1, 'rgba(255, 246, 222, 0)');
+      ctx.fillStyle = clipGlow;
+      ctx.beginPath();
+      ctx.arc(0, -2 * scale, 9.5 * scale, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 2. 拍立得复古相纸底框
+      const x0 = -cardW / 2;
+      const y0 = 0;
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
+      ctx.shadowBlur = 12 * scale;
+      ctx.shadowOffsetY = 5 * scale;
+
+      ctx.fillStyle = '#F7F4EE';
+      ctx.beginPath();
+      if (ctx.roundRect) {
+        ctx.roundRect(x0, y0, cardW, cardH, 2.8 * scale);
+      } else {
+        ctx.rect(x0, y0, cardW, cardH);
+      }
+      ctx.fill();
+
+      ctx.shadowColor = 'transparent';
+
+      // 相片画面区
+      ctx.fillStyle = '#182032';
+      ctx.fillRect(x0 + pad, y0 + pad, photoW, photoH);
+      if (img && img.complete && img.naturalWidth > 0) {
+        const iw = img.naturalWidth;
+        const ih = img.naturalHeight;
+        const side = Math.min(iw, ih);
+        const ox = (iw - side) / 2;
+        const oy = (ih - side) / 2;
+        ctx.drawImage(img, ox, oy, side, side, x0 + pad, y0 + pad, photoW, photoH);
+      }
+
+      // 相纸微边框
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.08)';
+      ctx.lineWidth = 0.8;
+      ctx.strokeRect(x0 + pad, y0 + pad, photoW, photoH);
+
+      // 3. 拍立得底部留白区手写文字
+      ctx.fillStyle = '#3B3734';
+      ctx.font = `500 ${Math.max(6.5, Math.round(6.0 * scale))}px "Noto Serif SC", Georgia, serif`;
+      ctx.textAlign = 'center';
+      const shortCap = meta.caption.length > 11
+        ? meta.caption.slice(0, 10) + '…'
+        : meta.caption;
+      ctx.fillText(shortCap, 0, y0 + pad + photoH + 9.5 * scale);
+
+      ctx.restore();
+
+      // 记录当前帧该张拍立得的可点击区域
+      polaroidHitBoxes.push({
+        slotIndex,
+        left: sx - cardW * 0.65,
+        right: sx + cardW * 0.65,
+        top: sy - 10 * scale,
+        bottom: sy + cardH * 1.15
+      });
+    }
+
+    // -------------------- 绘制北极星芒树顶 (North Star Finial) --------------------
+    function renderNorthStar(sx, sy, scale, pal, time) {
+      const fade = Math.max(0, 1 - STATE.disperse * 1.2);
+      if (fade <= 0.02) return;
+
+      const pulse = 0.88 + 0.12 * Math.sin(time * 3.2);
+      const rOuter = 26 * scale * pulse;
+      const rInner = 6 * scale;
+
+      ctx.save();
+      ctx.translate(sx, sy);
+      ctx.globalAlpha = fade;
+
+      // 1. 柔和外层圣洁光晕
+      const halo = ctx.createRadialGradient(0, 0, 1, 0, 0, rOuter * 2.4);
+      halo.addColorStop(0, pal.starCore);
+      halo.addColorStop(0.3, pal.starGlow);
+      halo.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(0, 0, rOuter * 2.4, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 2. 四角主星芒 + 斜向次星芒
+      ctx.fillStyle = pal.starCore;
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const ang = (i * Math.PI) / 4;
+        const len = i % 2 === 0 ? rOuter : rOuter * 0.48;
+        const sideAng = ang + Math.PI / 8;
+        if (i === 0) {
+          ctx.moveTo(Math.cos(ang) * len, Math.sin(ang) * len);
+        } else {
+          ctx.lineTo(Math.cos(ang) * len, Math.sin(ang) * len);
+        }
+        ctx.lineTo(Math.cos(sideAng) * rInner * 0.55, Math.sin(sideAng) * rInner * 0.55);
+      }
+      ctx.closePath();
+      ctx.fill();
+
+      // 3. 持续升腾的微光星屑
+      if (Math.random() < 0.35 && topSparks.length < 40) {
+        topSparks.push({
+          x: sx + (Math.random() - 0.5) * 14,
+          y: sy + (Math.random() - 0.5) * 10,
+          vx: (Math.random() - 0.5) * 0.45,
+          vy: -0.4 - Math.random() * 0.7,
+          life: 1,
+          size: 1.1 + Math.random() * 1.4
+        });
+      }
+
+      ctx.restore();
+    }
+
+    // -------------------- 主渲染循环 (Render Loop) --------------------
+    function renderLoop(now = 0) {
+      const time = now * 0.001;
+      const pal = PALETTES[STATE.paletteKey];
+
+      // 平滑插值聚散状态与惯性旋转
+      STATE.disperse += (STATE.targetDisperse - STATE.disperse) * 0.065;
+      if (!isDragging) {
+        STATE.rotY += STATE.velY;
+        STATE.rotX += STATE.velX;
+        STATE.velY += (0.0042 - STATE.velY) * 0.03;
+        STATE.velX *= 0.92;
+        STATE.rotX = Math.max(-0.35, Math.min(0.45, STATE.rotX));
+      } else {
+        STATE.rotY += STATE.velY;
+        STATE.rotX += STATE.velX;
+        STATE.rotX = Math.max(-0.35, Math.min(0.45, STATE.rotX));
+      }
+
+      // 1. 深邃夜空径向渐变背景 + 冬日霜雾极光层次
+      const bgGrad = ctx.createRadialGradient(
+        width * 0.5, height * 0.44, 20,
+        width * 0.5, height * 0.5, Math.max(width, height) * 0.78
+      );
+      bgGrad.addColorStop(0, pal.bgCenter);
+      bgGrad.addColorStop(1, pal.bgEdge);
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, width, height);
+
+      // 冬日柔光极光带与远景雪原雾霭
+      const auroraGrad = ctx.createLinearGradient(0, height * 0.08, width, height * 0.55);
+      auroraGrad.addColorStop(0, 'rgba(180, 224, 245, 0)');
+      auroraGrad.addColorStop(0.45, `rgba(216, 236, 250, ${0.05 + 0.015 * Math.sin(time * 0.8)})`);
+      auroraGrad.addColorStop(1, 'rgba(180, 224, 245, 0)');
+      ctx.fillStyle = auroraGrad;
+      ctx.beginPath();
+      ctx.moveTo(0, height * 0.16 + Math.sin(time * 0.6) * 18);
+      auroraGrad && ctx.bezierCurveTo(width * 0.35, height * 0.06, width * 0.68, height * 0.32, width, height * 0.16);
+      ctx.lineTo(width, height * 0.44);
+      ctx.bezierCurveTo(width * 0.65, height * 0.52, width * 0.32, height * 0.24, 0, height * 0.4);
+      ctx.closePath();
+      ctx.fill();
+
+      const mistGrad = ctx.createRadialGradient(width * 0.5, height * 0.78, 20, width * 0.5, height * 0.78, width * 0.72);
+      mistGrad.addColorStop(0, 'rgba(226, 238, 248, 0.085)');
+      mistGrad.addColorStop(1, 'rgba(226, 238, 248, 0)');
+      ctx.fillStyle = mistGrad;
+      ctx.fillRect(0, height * 0.5, width, height * 0.5);
+
+      // 2. 背景雪层（细小柔光雪粒）
+      for (let i = 0; i < snowParticles.length; i++) {
+        const s = snowParticles[i];
+        s.y += s.vy;
+        s.x += s.vx + Math.sin(time * 0.9 + s.drift) * 0.25;
+        if (s.y > height + 10) {
+          s.y = -10;
+          s.x = Math.random() * width;
+        }
+        if (s.x > width + 10) s.x = -10;
+        if (s.x < -10) s.x = width + 10;
+
+        if (!s.foreground) {
+          ctx.fillStyle = `rgba(255, 255, 255, ${s.alpha})`;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // 3. 3D 透视投影参数计算
+      const centerX = width * 0.5;
+      const centerY = height * 0.51;
+      const fov = 680;
+      const baseScale = Math.min(width / 410, height / 760) * 1.06;
+      const cosY = Math.cos(STATE.rotY);
+      const sinY = Math.sin(STATE.rotY);
+      const cosX = Math.cos(STATE.rotX);
+      const sinX = Math.sin(STATE.rotX);
+      const disp = STATE.disperse;
+
+      const projected = new Array(particles.length);
+
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
+        const px = p.x + (p.dx - p.x) * disp;
+        const py = p.y + (p.dy - p.y) * disp;
+        const pz = p.z + (p.dz - p.z) * disp;
+
+        // 绕 Y 轴旋转
+        const rx1 = px * cosY - pz * sinY;
+        const rz1 = px * sinY + pz * cosY;
+
+        // 绕 X 轴微倾
+        const ry2 = py * cosX - rz1 * sinX;
+        const rz2 = py * sinX + rz1 * cosX;
+
+        const depth = fov + rz2;
+        if (depth <= 40) {
+          projected[i] = null;
+          continue;
+        }
+        const scale = (fov / depth) * baseScale;
+        projected[i] = {
+          p,
+          sx: centerX + rx1 * scale,
+          sy: centerY + ry2 * scale,
+          rz: rz2,
+          scale
+        };
+      }
+
+      // 投影树顶北极星坐标 & 多张树间悬垂拍立得坐标
+      const apexY = -224;
+      const apexRy = apexY * cosX;
+      const apexRz = apexY * sinX;
+      const apexScale = (fov / (fov + apexRz)) * baseScale;
+      const apexSx = centerX;
+      const apexSy = centerY + apexRy * apexScale;
+
+      polaroidHitBoxes = [];
+      const polaroidNodes = STATE.polaroids.map((meta, slotIndex) => {
+        const polAngle = STATE.rotY * 0.55 + meta.angleOffset;
+        const polLocalX = Math.sin(polAngle) * meta.radius;
+        const polLocalZ = Math.cos(polAngle) * meta.radius;
+        const polRy = meta.y * cosX - polLocalZ * sinX;
+        const polRz = meta.y * sinX + polLocalZ * cosX;
+        const polScale = (fov / (fov + polRz)) * baseScale;
+        return {
+          slotIndex,
+          sx: centerX + polLocalX * polScale,
+          sy: centerY + polRy * polScale,
+          rz: polRz,
+          scale: polScale,
+          drawn: false
+        };
+      }).sort((a, b) => b.rz - a.rz);
+
+      // 4. 逐层绘制粒子与多张悬垂拍立得
+      for (let i = 0; i < projected.length; i++) {
+        const item = projected[i];
+        if (!item) continue;
+        const { p, sx, sy, rz, scale } = item;
+
+        // 在对应深度插入拍立得，营造被前景松针与光点环绕的真实层次
+        for (let n = 0; n < polaroidNodes.length; n++) {
+          const node = polaroidNodes[n];
+          if (!node.drawn && rz < node.rz) {
+            renderSuspendedPolaroid(node.slotIndex, node.sx, node.sy, node.scale, time);
+            node.drawn = true;
+          }
+        }
+
+        const twinkle = 0.72 + 0.28 * Math.sin(time * p.twinkleSpeed + p.twinklePhase);
+        const depthFade = Math.max(0.28, Math.min(1.15, 1 - rz / 540));
+        const alpha = Math.min(1, p.alpha * twinkle * depthFade);
+
+        if (p.kind === 'needle') {
+          const rad = Math.max(0.55, p.size * scale);
+          // 轻盈星尘微光晕 + 细亮星点，避免实心圆块堆叠感
+          ctx.globalAlpha = alpha * 0.22;
+          ctx.fillStyle = pal.treeColors[p.colorIdx];
+          ctx.beginPath();
+          ctx.arc(sx, sy, rad * 2.1, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.globalAlpha = alpha;
+          ctx.beginPath();
+          ctx.arc(sx, sy, rad, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (p.kind === 'ribbon') {
+          const rSize = Math.max(0.75, p.size * scale);
+          ctx.globalAlpha = alpha * 0.28;
+          ctx.fillStyle = p.strand === 0 ? pal.ribbonA : pal.ribbonB;
+          ctx.beginPath();
+          ctx.arc(sx, sy, rSize * 2.2, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.globalAlpha = alpha;
+          ctx.beginPath();
+          ctx.arc(sx, sy, rSize, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (p.kind === 'orb') {
+          const orbR = Math.max(1.5, p.size * scale);
+          const baseCol = pal.orbColors[p.colorIdx];
+          const glow = ctx.createRadialGradient(sx, sy, 0.5, sx, sy, orbR * 2.2);
+          glow.addColorStop(0, '#FFFFFF');
+          glow.addColorStop(0.45, baseCol);
+          glow.addColorStop(1, 'rgba(255, 255, 255, 0)');
+
+          ctx.globalAlpha = alpha * 0.85;
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(sx, sy, orbR * 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (p.kind === 'ring') {
+          ctx.globalAlpha = alpha * (1 - disp * 0.8);
+          ctx.fillStyle = pal.ribbonA;
+          ctx.beginPath();
+          ctx.arc(sx, sy, Math.max(0.65, p.size * scale), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      for (let n = 0; n < polaroidNodes.length; n++) {
+        const node = polaroidNodes[n];
+        if (!node.drawn) {
+          renderSuspendedPolaroid(node.slotIndex, node.sx, node.sy, node.scale, time);
+          node.drawn = true;
+        }
+      }
+
+      ctx.globalAlpha = 1;
+
+      // 5. 树顶北极星芒与升腾微光
+      renderNorthStar(apexSx, apexSy, apexScale, pal, time);
+
+      for (let i = topSparks.length - 1; i >= 0; i--) {
+        const sp = topSparks[i];
+        sp.x += sp.vx;
+        sp.y += sp.vy;
+        sp.life -= 0.018;
+        if (sp.life <= 0) {
+          topSparks.splice(i, 1);
+          continue;
+        }
+        ctx.fillStyle = `rgba(255, 248, 231, ${sp.life * 0.85})`;
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, sp.size * sp.life, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 6. 点击星尘烟花粒子
+      for (let i = burstSparks.length - 1; i >= 0; i--) {
+        const b = burstSparks[i];
+        b.x += b.vx;
+        b.y += b.vy;
+        b.vy += 0.035;
+        b.vx *= 0.97;
+        b.life -= 0.022;
+        if (b.life <= 0) {
+          burstSparks.splice(i, 1);
+          continue;
+        }
+        ctx.fillStyle = `rgba(255, 243, 214, ${b.life})`;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.size * b.life, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 7. 前景大颗失焦柔光雪花
+      for (let i = 0; i < snowParticles.length; i++) {
+        const s = snowParticles[i];
+        if (!s.foreground) continue;
+        const blurGrad = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, s.r * 2.9);
+        blurGrad.addColorStop(0, `rgba(255, 255, 255, ${s.alpha})`);
+        blurGrad.addColorStop(0.45, `rgba(240, 248, 255, ${s.alpha * 0.42})`);
+        blurGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.fillStyle = blurGrad;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r * 2.9, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      requestAnimationFrame(renderLoop);
+    }
+
+    // -------------------- 触控与鼠标交互（旋转 / 点击拍立得 / 双击绽放） --------------------
+    function spawnTouchFirework(x, y) {
+      for (let i = 0; i < 26; i++) {
+        const ang = (Math.PI * 2 * i) / 26 + (Math.random() - 0.5) * 0.25;
+        const spd = 1.2 + Math.random() * 2.8;
+        burstSparks.push({
+          x,
+          y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 0.8,
+          life: 1,
+          size: 1.5 + Math.random() * 1.8
+        });
+      }
+    }
+
+    let isDragging = false;
+    let dragDistance = 0;
+    let lastPointerX = 0;
+    let lastPointerY = 0;
+    let lastTapTime = 0;
+
+    function hideHintOnce() {
+      const hint = document.getElementById('hintPill');
+      if (hint && hint.style.opacity !== '0') {
+        hint.style.opacity = '0';
+      }
+    }
+
+    function openPolaroidLightbox(slotIndex = STATE.activePolaroidSlot) {
+      const idx = Math.max(0, Math.min(STATE.polaroids.length - 1, slotIndex));
+      STATE.activePolaroidSlot = idx;
+      const meta = STATE.polaroids[idx];
+      const imgEl = document.getElementById('lightboxImg');
+      imgEl.dataset.slotIndex = String(idx);
+      imgEl.src = polaroidImages[idx].src;
+      document.getElementById('lightboxCaption').textContent = meta.caption || '2026.12.25 · 我们的冬夜';
+      document.getElementById('lightboxSub').textContent = `${STATE.recipient} · 珍藏瞬间 #${idx + 1}`;
+      document.getElementById('polaroidLightbox').classList.remove('hidden');
+    }
+
+    function handlePointerTap(x, y) {
+      // 优先检测是否点中树上任意一张悬垂的拍立得相片（从最前层开始检测）
+      for (let i = polaroidHitBoxes.length - 1; i >= 0; i--) {
+        const box = polaroidHitBoxes[i];
+        if (x >= box.left && x <= box.right && y >= box.top && y <= box.bottom) {
+          openPolaroidLightbox(box.slotIndex);
+          return;
+        }
+      }
+
+      const now = Date.now();
+      if (now - lastTapTime < 280) {
+        // 双击切换星尘散开 / 圣诞树凝聚
+        toggleDisperseState();
+        spawnTouchFirework(x, y);
+      } else {
+        spawnTouchFirework(x, y);
+      }
+      lastTapTime = now;
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      isDragging = true;
+      dragDistance = 0;
+      lastPointerX = e.clientX;
+      lastPointerY = e.clientY;
+      hideHintOnce();
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!isDragging) return;
+      const dx = e.clientX - lastPointerX;
+      const dy = e.clientY - lastPointerY;
+      dragDistance += Math.hypot(dx, dy);
+      STATE.velY = dx * 0.0055;
+      STATE.velX = dy * 0.0032;
+      lastPointerX = e.clientX;
+      lastPointerY = e.clientY;
+    });
+
+    window.addEventListener('pointerup', (e) => {
+      if (!isDragging) return;
+      isDragging = false;
+      if (dragDistance < 8) {
+        handlePointerTap(e.clientX, e.clientY);
+      }
+    });
+
+    // -------------------- 底部氛围色系切换 & 星尘聚散控制 --------------------
+    function toggleDisperseState() {
+      STATE.targetDisperse = STATE.targetDisperse < 0.5 ? 1 : 0;
+      const isDispersed = STATE.targetDisperse > 0.5;
+      document.getElementById('disperseLabel').textContent = isDispersed ? '凝聚圣诞树' : '星尘散开';
+      document.getElementById('disperseDot').classList.toggle('animate-ping', isDispersed);
+    }
+
+    document.getElementById('disperseToggleBtn').addEventListener('click', () => {
+      hideHintOnce();
+      toggleDisperseState();
+    });
+
+    document.querySelectorAll('.palette-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        hideHintOnce();
+        document.querySelectorAll('.palette-btn').forEach((b) => {
+          b.classList.remove('active', 'border-amber-200/80', 'bg-white/10', 'scale-105');
+          b.classList.add('border-transparent', 'opacity-70');
+        });
+        btn.classList.add('active', 'border-amber-200/80', 'bg-white/10', 'scale-105');
+        btn.classList.remove('border-transparent', 'opacity-70');
+        STATE.paletteKey = btn.dataset.palette;
+        generateKeepsakePoster();
+        showToast(`已切换氛围：${PALETTES[STATE.paletteKey].name}`);
+      });
+    });
+
+    // 八音盒音乐开关
+    document.getElementById('bgmBtn').addEventListener('click', () => {
+      const isPlaying = celesta.toggle();
+      const disc = document.getElementById('discIcon');
+      const pulse = document.getElementById('bgmPulse');
+      if (isPlaying) {
+        disc.classList.remove('disc-paused');
+        pulse.classList.remove('hidden');
+        showToast('♪ 八音盒《Silent Night》已开启');
+      } else {
+        disc.classList.add('disc-paused');
+        pulse.classList.add('hidden');
+      }
+    });
+
+    // -------------------- 商业变现海报生成引擎（融合 3D 圣诞树 + 倾斜拍立得贴纸） --------------------
+    const keepsakeCanvas = document.getElementById('keepsakeCanvas');
+    const kctx = keepsakeCanvas.getContext('2d');
+    keepsakeCanvas.width = 540;
+    keepsakeCanvas.height = 810;
+
+    function generateKeepsakePoster() {
+      const w = keepsakeCanvas.width;
+      const h = keepsakeCanvas.height;
+      const pal = PALETTES[STATE.paletteKey];
+
+      // 1. 海报深邃背景
+      const bg = kctx.createLinearGradient(0, 0, 0, h);
+      bg.addColorStop(0, pal.bgCenter);
+      bg.addColorStop(1, pal.bgEdge);
+      kctx.fillStyle = bg;
+      kctx.fillRect(0, 0, w, h);
+
+      // 2. 细腻金色细框装裱
+      kctx.strokeStyle = 'rgba(248, 224, 182, 0.32)';
+      kctx.lineWidth = 2;
+      kctx.strokeRect(24, 24, w - 48, h - 48);
+
+      // 3. 顶部英文典藏刊头
+      kctx.fillStyle = 'rgba(248, 224, 182, 0.8)';
+      kctx.font = '600 16px Georgia, serif';
+      kctx.textAlign = 'center';
+      kctx.fillText('STELLAR NOËL · WINTER 2026', w / 2, 66);
+
+      // 4. 居中截取当前主画布 3D 圣诞树
+      const treeBoxY = 88;
+      const treeBoxH = 445;
+      kctx.save();
+      kctx.beginPath();
+      kctx.rect(36, treeBoxY, w - 72, treeBoxH);
+      kctx.clip();
+
+      if (canvas.width > 0 && canvas.height > 0) {
+        const srcAspect = canvas.width / canvas.height;
+        const dstW = w - 72;
+        const dstH = treeBoxH;
+        const dstAspect = dstW / dstH;
+        let sx = 0, sy = 0, sw = canvas.width, sh = canvas.height;
+        if (srcAspect > dstAspect) {
+          sw = canvas.height * dstAspect;
+          sx = (canvas.width - sw) / 2;
+        } else {
+          sh = canvas.width / dstAspect;
+          sy = (canvas.height - sh) / 2;
+        }
+        kctx.drawImage(canvas, sx, sy, sw, sh, 36, treeBoxY, dstW, dstH);
+      }
+      kctx.restore();
+      // 5. 若开启拍立得，在海报两侧错落贴上多张带半透明和纸胶带的拍立得贴纸
+      if (STATE.showPolaroid) {
+        const stickerLayout = [
+          { x: w - 108, y: treeBoxY + treeBoxH - 42, rot: 0.11, pw: 112, ph: 136 },
+          { x: w - 118, y: treeBoxY + 128, rot: -0.09, pw: 102, ph: 124 },
+          { x: 112, y: treeBoxY + treeBoxH - 36, rot: -0.1, pw: 104, ph: 126 }
+        ];
+        stickerLayout.slice(0, STATE.polaroids.length).forEach((st, idx) => {
+          const img = polaroidImages[idx];
+          const meta = STATE.polaroids[idx];
+          kctx.save();
+          kctx.translate(st.x, st.y);
+          kctx.rotate(st.rot);
+
+          const ppad = 9;
+          kctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
+          kctx.shadowBlur = 16;
+          kctx.shadowOffsetY = 7;
+          kctx.fillStyle = '#F7F4EE';
+          kctx.fillRect(-st.pw / 2, -st.ph / 2, st.pw, st.ph);
+          kctx.shadowColor = 'transparent';
+
+          if (img && img.complete && img.naturalWidth > 0) {
+            const iw = img.naturalWidth;
+            const ih = img.naturalHeight;
+            const side = Math.min(iw, ih);
+            kctx.drawImage(
+              img,
+              (iw - side) / 2, (ih - side) / 2, side, side,
+              -st.pw / 2 + ppad, -st.ph / 2 + ppad, st.pw - ppad * 2, st.pw - ppad * 2
+            );
+          }
+
+          // 顶部半透明和纸胶带
+          kctx.fillStyle = 'rgba(245, 223, 193, 0.55)';
+          kctx.fillRect(-22, -st.ph / 2 - 7, 44, 14);
+
+          kctx.fillStyle = '#334155';
+          kctx.font = '10px "Noto Serif SC", sans-serif';
+          kctx.textAlign = 'center';
+          const cap = meta.caption.length > 10
+            ? meta.caption.slice(0, 9) + '…'
+            : meta.caption;
+          kctx.fillText(cap, 0, st.ph / 2 - 11);
+          kctx.restore();
+        });
+      }
+
+      // 6. 底部浪漫定制排版文案
+      kctx.fillStyle = '#FFF8EC';
+      kctx.font = '600 26px "Noto Serif SC", Georgia, serif';
+      kctx.textAlign = 'left';
+      kctx.fillText(STATE.recipient, 44, 595);
+
+      kctx.fillStyle = 'rgba(226, 232, 240, 0.88)';
+      kctx.font = '18px "Noto Serif SC", sans-serif';
+      kctx.fillText(STATE.blessing, 44, 635);
+
+      kctx.fillStyle = 'rgba(248, 224, 182, 0.78)';
+      kctx.font = '15px "Noto Serif SC", sans-serif';
+      kctx.fillText(STATE.sender, 44, 675);
+
+      // 7. 底部品牌角标
+      kctx.fillStyle = 'rgba(148, 163, 184, 0.55)';
+      kctx.font = '12px sans-serif';
+      kctx.textAlign = 'center';
+      kctx.fillText('专属星辰圣诞树纪念签', w / 2, h - 42);
+    }
+
+    // -------------------- 定制面板表单同步与交互绑定 --------------------
+    const recipientInput = document.getElementById('recipientInput');
+    const senderInput = document.getElementById('senderInput');
+    const blessingInput = document.getElementById('blessingInput');
+    const polaroidCaptionInput = document.getElementById('polaroidCaptionInput');
+    const polaroidToggleCheckbox = document.getElementById('polaroidToggleCheckbox');
+    const polaroidUploadInput = document.getElementById('polaroidUploadInput');
+
+    function syncInputsAndPoster() {
+      STATE.recipient = recipientInput.value.trim() || '星辰圣诞树 · STELLAR NOËL';
+      STATE.sender = senderInput.value.trim() || 'From 你的专属圣诞老人';
+      STATE.blessing = blessingInput.value.trim() || '愿今夜落雪与星辉，皆为你而来';
+      STATE.polaroids[STATE.activePolaroidSlot].caption = polaroidCaptionInput.value.trim() || '2026.12.25 · 我们的冬夜';
+      STATE.showPolaroid = polaroidToggleCheckbox.checked;
+
+      document.getElementById('sceneMainTitle').textContent = STATE.recipient;
+      document.getElementById('sceneSubtitle').textContent = STATE.blessing;
+      generateKeepsakePoster();
+    }
+
+    document.querySelectorAll('.polaroid-slot-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        STATE.activePolaroidSlot = Number(btn.dataset.slot) || 0;
+        refreshPolaroidEditorUI();
+        generateKeepsakePoster();
+      });
+    });
+
+    [recipientInput, senderInput, blessingInput, polaroidCaptionInput].forEach((el) => {
+      el.addEventListener('input', syncInputsAndPoster);
+    });
+    polaroidToggleCheckbox.addEventListener('change', syncInputsAndPoster);
+
+    // 上传本地合影照片至当前选中的拍立得槽位
+    polaroidUploadInput.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const targetSlot = STATE.activePolaroidSlot;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        setPolaroidSource(targetSlot, ev.target.result);
+        polaroidImages[targetSlot].onload = () => {
+          generateKeepsakePoster();
+        };
+        STATE.showPolaroid = true;
+        polaroidToggleCheckbox.checked = true;
+        showToast(`📷 第 ${targetSlot + 1} 张拍立得已更新，点击树上相片可放大查看`);
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById('resetPolaroidBtn').addEventListener('click', () => {
+      const idx = STATE.activePolaroidSlot;
+      const meta = STATE.polaroids[idx];
+      setPolaroidSource(idx, createDefaultPolaroidDataURL(meta.theme, defaultLabels[idx] || 'WINTER MEMORY'));
+      polaroidImages[idx].onload = () => {
+        generateKeepsakePoster();
+      };
+      showToast(`已恢复第 ${idx + 1} 张默认冬夜拍立得`);
+    });
+
+    // 拍立得灯箱弹窗按钮绑定
+    document.getElementById('closeLightboxBtn').addEventListener('click', () => {
+      document.getElementById('polaroidLightbox').classList.add('hidden');
+    });
+    document.getElementById('polaroidLightbox').addEventListener('click', (e) => {
+      if (e.target.id === 'polaroidLightbox') {
+        document.getElementById('polaroidLightbox').classList.add('hidden');
+      }
+    });
+    document.getElementById('lightboxReplaceBtn').addEventListener('click', () => {
+      const slot = Number(document.getElementById('lightboxImg').dataset.slotIndex) || 0;
+      STATE.activePolaroidSlot = slot;
+      refreshPolaroidEditorUI();
+      document.getElementById('polaroidLightbox').classList.add('hidden');
+      polaroidUploadInput.click();
+    });
+
+    // 定制底部抽屉打开与关闭
+    const customModalBackdrop = document.getElementById('customModalBackdrop');
+    const customBottomSheet = document.getElementById('customBottomSheet');
+
+    document.getElementById('openCustomizeBtn').addEventListener('click', () => {
+      refreshPolaroidEditorUI();
+      customModalBackdrop.classList.remove('hidden');
+      requestAnimationFrame(() => {
+        customBottomSheet.classList.remove('sheet-hidden');
+        customBottomSheet.classList.add('sheet-visible');
+      });
+      syncInputsAndPoster();
+    });
+
+    function closeCustomizeSheet() {
+      customBottomSheet.classList.remove('sheet-visible');
+      customBottomSheet.classList.add('sheet-hidden');
+      setTimeout(() => {
+        customModalBackdrop.classList.add('hidden');
+      }, 280);
+    }
+
+    document.getElementById('closeCustomizeBtn').addEventListener('click', closeCustomizeSheet);
+    customModalBackdrop.addEventListener('click', (e) => {
+      if (e.target === customModalBackdrop) closeCustomizeSheet();
+    });
+
+    // 保存高清许愿签海报
+    document.getElementById('downloadPosterBtn').addEventListener('click', () => {
+      generateKeepsakePoster();
+      try {
+        const link = document.createElement('a');
+        link.download = `STELLAR_NOEL_${Date.now()}.png`;
+        link.href = keepsakeCanvas.toDataURL('image/png');
+        link.click();
+        showToast('高清许愿海报已生成并开始保存');
+      } catch (err) {
+        showToast('请长按上方预览海报保存至手机相册');
+      }
+    });
+
+    // 一键复制当前网页链接，方便手机发给客户/好友直接点开
+    document.getElementById('copyShareLinkBtn').addEventListener('click', () => {
+      const shareUrl = window.location.href || '';
+      const tempInput = document.createElement('input');
+      tempInput.value = shareUrl;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      try {
+        document.execCommand('copy');
+        showToast('网页链接已复制，手机粘贴即可直接打开');
+      } catch (e) {
+        showToast('请点击浏览器地址栏分享或复制当前网址');
+      }
+      document.body.removeChild(tempInput);
+    });
+
+    // 导出完整可独立托管的 index.html 单文件
+    document.getElementById('exportHtmlPackBtn').addEventListener('click', () => {
+      try {
+        const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'index.html';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        showToast('已导出 index.html，上传即可生成手机网址');
+      } catch (e) {
+        showToast('请直接复制右侧编辑器源码保存为 index.html');
+      }
+    });
+
+    // 1 分钟上线教程弹窗开关
+    const hostGuideModal = document.getElementById('hostGuideModal');
+    document.getElementById('openHostGuideBtn').addEventListener('click', () => {
+      hostGuideModal.classList.remove('hidden');
+    });
+    document.getElementById('closeHostGuideBtn').addEventListener('click', () => {
+      hostGuideModal.classList.add('hidden');
+    });
+    document.getElementById('confirmHostGuideBtn').addEventListener('click', () => {
+      hostGuideModal.classList.add('hidden');
+    });
+    hostGuideModal.addEventListener('click', (e) => {
+      if (e.target === hostGuideModal) hostGuideModal.classList.add('hidden');
+    });
+
+    // -------------------- 轻量化 Toast 提示条 --------------------
+    let toastTimer = null;
+    function showToast(msg) {
+      const bar = document.getElementById('toastBar');
+      bar.textContent = msg;
+      bar.classList.remove('opacity-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        bar.classList.add('opacity-0');
+      }, 2400);
+    }
+
+    // 启动主渲染循环
+    window.addEventListener('load', () => {
+      renderLoop();
+    });
+  </script>
+</body>
+</html>
